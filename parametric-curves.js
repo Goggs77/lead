@@ -149,11 +149,17 @@
 
     let viewport = resize();
 
-    const clear = () => {
+    let scene = null;
+    const clearCanvas = () => {
       context.save();
       context.setTransform(1, 0, 0, 1, 0, 0);
       context.clearRect(0, 0, canvas.width, canvas.height);
       context.restore();
+    };
+
+    const clear = () => {
+      scene = null;
+      clearCanvas();
     };
 
     const stroke = (curve, style = {}) => {
@@ -170,25 +176,36 @@
       return path;
     };
 
-    const draw = (layers, options = {}) => {
-      const list = Array.isArray(layers) ? layers : [layers];
-      if (options.clear !== false) clear();
+    const renderScene = () => {
+      if (!scene) return [];
+      const list = Array.isArray(scene.layers) ? scene.layers : [scene.layers];
+      if (scene.options.clear !== false) clearCanvas();
       const paths = [];
 
       for (const entry of list) {
         const curve = typeof entry === "function" ? entry : entry.curve;
         if (typeof curve !== "function") continue;
-        const style = typeof entry === "function" ? options : { ...options, ...entry };
+        const style = typeof entry === "function" ? scene.options : { ...scene.options, ...entry };
         paths.push(stroke(curve, style));
       }
 
       return paths;
     };
 
+    const draw = (layers, options = {}) => {
+      scene = { layers, options };
+      return renderScene();
+    };
+
+    const onResize = () => {
+      resize();
+      if (scene) renderScene();
+    };
+
     if (typeof ResizeObserver !== "undefined") {
-      new ResizeObserver(resize).observe(canvas);
+      new ResizeObserver(onResize).observe(canvas);
     } else {
-      window.addEventListener("resize", resize);
+      window.addEventListener("resize", onResize);
     }
 
     return {
@@ -216,6 +233,10 @@
 
     lissajous(t, { a = 3, b = 2, phase = Math.PI / 2 } = {}) {
       return [Math.sin(a * t + phase), Math.sin(b * t)];
+    },
+
+    tanh(t, { a = 1, b = 1, c = -1, d = 0, e = 0 } = {}) {
+      return [a * (t + c), b * Math.tanh(t + d) + e];
     },
 
     hypotrochoid(t, { fixedRadius = 5, rollingRadius = 3, distance = 1.5 } = {}) {
@@ -251,7 +272,11 @@
   });
 
   const canvas = document.querySelector(".curve-field");
+  const tanhCanvas = document.querySelector(".tanh-field");
+  const dupCanvas = document.querySelector(".dup-field");
   const field = canvas ? createCanvasRenderer(canvas) : null;
+  const tanhField = tanhCanvas ? createCanvasRenderer(tanhCanvas) : null;
+  const dupField = dupCanvas ? createCanvasRenderer(dupCanvas) : null;
   window.ParametricCurves = Object.freeze({
     TAU,
     CENTERED_SPACE,
@@ -262,6 +287,8 @@
     toSvgPath,
     createCanvasRenderer,
     boilerplates,
-    field
+    field,
+    tanhField,
+    dupField
   });
 })();

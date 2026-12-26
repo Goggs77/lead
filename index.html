@@ -174,9 +174,9 @@
     .role {
       margin: 0;
       font-family: "Lead Symbols", Consolas, "SFMono-Regular", Menlo, monospace;
-      font-variation-settings: "wght" 600;
-      font-size: clamp(0.58rem, 0.66vw, 0.7rem);
-      letter-spacing: 0.19em;
+      font-variation-settings: "wght" 60000000;
+      font-size: clamp(5.8rem, 6.6vw, 6.85rem);
+      letter-spacing: 0em;
       line-height: 1;
       white-space: nowrap;
     }
@@ -190,7 +190,7 @@
       border: 1px solid var(--white);
       border-radius: 999px;
       font-family: "Lead Symbols", Consolas, "SFMono-Regular", Menlo, monospace;
-      font-size: clamp(0.58rem, 0.66vw, 0.7rem);
+      font-size: clamp(0.88rem, 0.96vw, 0.98rem);
       font-weight: 700;
       font-variation-settings: "wght" 700;
       letter-spacing: 0.12em;
@@ -258,6 +258,30 @@
       border-radius: 50%;
       pointer-events: none;
       transform: translate(-50%, -50%);
+    }
+
+    .tanh-field {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      z-index: 0;
+      display: block;
+      width: 100vw;
+      height: var(--lens-size);
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+    }
+
+    .dup-field {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      z-index: 0;
+      display: block;
+      width: 100vw;
+      height: var(--lens-size);
+      pointer-events: none;
+      transform: translate(-50%, -50%) rotate(5deg);
     }
 
     .headline {
@@ -480,6 +504,8 @@
     <main class="main" id="top">
       <section class="hero">
         <canvas class="curve-field" id="curve-field" aria-hidden="true"></canvas>
+        <canvas class="tanh-field" id="tanh-field" aria-hidden="true"></canvas>
+        <canvas class="dup-field" id="dup-field" aria-hidden="true"></canvas>
         <h1 class="headline">
           <span class="line line-1">⟬⌁⌁⌁⌁⌁⟭ ⇒<span></span></span>
           <span class="line line-2"><span> </span> ⫷ ∆￠⫸</span>
@@ -558,14 +584,44 @@
   <script src="parametric-curves.js"></script>
   <script>
     (() => {
-      const { field, boilerplates } = window.ParametricCurves;
-      const render2 = () => field.draw({
-        curve: (boilerplates.rose),
-        samples: 9001,
-        lineWidth: 0.5
+      const { field, tanhField, dupField, boilerplates } = window.ParametricCurves;
+      const strikeThrough = (t) => boilerplates.tanh(t, {
+        a: 0.5,
+        b: 0.32,
+        c: -1,
+        d: -1,
+        e: 0.56
       });
+      const strikeThroughDp = (t) => boilerplates.tanh(t, {
+        a: -0.5,
+        b: 0.15,
+        c: -1,
+        d: -1,
+        e: -0.36
+      });
+      const render2 = () => {
+        field.draw({
+          curve: boilerplates.rose,
+          samples: 9001,
+          lineWidth: 0.5
+        });
+        tanhField.draw({
+          curve: strikeThrough, // well
+          tMin: -1,
+          tMax: 3,
+          samples: 1600,
+          lineWidth: 2.634
+        });
+        dupField.draw({
+          curve: strikeThroughDp,
+          tMin: -1,
+          tMax: 3,
+          samples: 4412,
+          lineWidth: 2.634
+        });
+      };
       render2();
-      window.addEventListener("resize", render);
+      window.addEventListener("resize", render2);
     })();
   </script>
   <script>
