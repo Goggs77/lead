@@ -6,7 +6,7 @@ A dependency-free, single-file HTML landing page for Goggs, published with GitHu
 - Source: [index.html](index.html)
 - Custom domain: `goggs.is-a.dev` is prepared for manual registration and is not yet active.
 
-The page is hand-written HTML and CSS, with no build step, JavaScript, external fonts, or trackers.
+The page is a minimal pure black-and-white typographic poster, hand-written in HTML and CSS with no build step, JavaScript, external fonts, or trackers.
 
 ## Local preview
 
