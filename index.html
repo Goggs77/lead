@@ -83,6 +83,7 @@
     }
 
     html {
+      overflow-x: hidden;
       background: var(--black);
       scroll-behavior: smooth;
       scrollbar-color: var(--white) var(--black);
@@ -365,13 +366,13 @@
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       column-gap: clamp(28px, 4.5vw, 68px);
-      margin: 0;
-      padding: 0;
+      margin: 10px;
+      padding: 4px;
       list-style: none;
     }
 
     .projects li {
-      border-bottom: 1px solid var(--white);
+      border-bottom: 1px dotted var(--white);
     }
 
     .projects a {
@@ -380,7 +381,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 18px;
-      margin: 0 -10px;
+      margin: 0px -10px;
       padding: 0 10px;
       font-family: "Lead Symbols", "Arial Black", "Arial Bold", Arial, sans-serif;
       font-size: clamp(0.82rem, 1.52vw, 1.36rem);
@@ -631,9 +632,10 @@
       if (!hero) return;
 
       const period = 880;
+      const rate = 0.74863;
       const beats = [
         { start: 42, gain: 1, rise: 34, decay: 125 },
-        { start: 264, gain: 0.58, rise: 40, decay: 14 }
+        { start: 264, gain: 0.58, rise: 40, decay: 64 }
       ];
       const start = performance.now();
       let frame = 0;
@@ -648,7 +650,7 @@
       };
 
       const lfo = (time) => {
-        const phase = (time * 0.74863 - start) % period;
+        const phase = (time * rate - start) % period;
         let level = 0;
         for (const beat of beats) {
           let age = phase - beat.start;
@@ -659,6 +661,130 @@
       };
 
       const amplitude = () => Math.min(18, Math.max(10, window.innerWidth * 0.013));
+
+      const AudioEngine = window.AudioContext || window.webkitAudioContext;
+      const voices = [
+        {
+          low: { from: 96, to: 44, time: 0.18, level: 0.58, attack: 0.008, decay: 0.22 },
+          upper: { from: 160, to: 86, time: 0.08, level: 0.14, attack: 0.006, decay: 0.09 },
+          noise: { freq: 135, q: 0.8, level: 0.2, attack: 0.003, decay: 0.06 }
+        },
+        {
+          low: { from: 128, to: 62, time: 0.09, level: 0.34, attack: 0.005, decay: 0.11 },
+          upper: { from: 210, to: 112, time: 0.055, level: 0.07, attack: 0.004, decay: 0.055 },
+          noise: { freq: 180, q: 0.9, level: 0.11, attack: 0.003, decay: 0.035 }
+        }
+      ];
+
+      const createNoise = (context) => {
+        const buffer = context.createBuffer(1, Math.floor(context.sampleRate * 1.2), context.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < data.length; i += 1) data[i] = Math.random() * 2 - 1;
+        return buffer;
+      };
+
+      const addSweep = (context, output, when, voice, strength, type) => {
+        const oscillator = context.createOscillator();
+        const envelope = context.createGain();
+        oscillator.type = type;
+        oscillator.frequency.setValueAtTime(voice.from, when);
+        oscillator.frequency.exponentialRampToValueAtTime(voice.to, when + voice.time);
+        envelope.gain.setValueAtTime(0.0001, when);
+        envelope.gain.exponentialRampToValueAtTime(voice.level * strength, when + voice.attack);
+        envelope.gain.exponentialRampToValueAtTime(0.0001, when + voice.attack + voice.decay);
+        oscillator.connect(envelope).connect(output);
+        oscillator.start(when);
+        oscillator.stop(when + voice.attack + voice.decay + 0.03);
+      };
+
+      const addNoise = (context, output, noiseBuffer, when, voice, strength) => {
+        const source = context.createBufferSource();
+        const filter = context.createBiquadFilter();
+        const envelope = context.createGain();
+        const decay = voice.attack + voice.decay;
+        source.buffer = noiseBuffer;
+        source.playbackRate.value = 0.92 + Math.random() * 0.16;
+        filter.type = "bandpass";
+        filter.frequency.setValueAtTime(voice.freq, when);
+        filter.Q.setValueAtTime(voice.q, when);
+        envelope.gain.setValueAtTime(0.0001, when);
+        envelope.gain.exponentialRampToValueAtTime(voice.level * strength, when + voice.attack);
+        envelope.gain.exponentialRampToValueAtTime(0.0001, when + decay);
+        source.connect(filter).connect(envelope).connect(output);
+        source.start(when, Math.random() * 0.7);
+        source.stop(when + decay + 0.03);
+      };
+
+      const playHeartbeat = (session, when, voice, strength) => {
+        addSweep(session.context, session.master, when, voice.low, strength, "sine");
+        addSweep(session.context, session.master, when, voice.upper, strength, "triangle");
+        addNoise(session.context, session.master, session.noise, when, voice.noise, strength);
+      };
+
+      const scheduleAudio = (session) => {
+        const context = session.context;
+        if (context.state !== "running" || document.hidden) return;
+        const now = performance.now();
+        for (let i = 0; i < beats.length; i += 1) {
+          while (true) {
+            const eventTime = (start + beats[i].start + session.cursor[i] * period) / rate;
+            if (eventTime > now + 120) break;
+            const when = context.currentTime + Math.max(0, (eventTime - now) / 1000);
+            playHeartbeat(session, when, voices[i], beats[i].gain);
+            session.cursor[i] += 1;
+          }
+        }
+      };
+
+      let audioSession = null;
+      let audioTimer = 0;
+      let audioActivated = false;
+
+      const startAudio = () => {
+        if (!AudioEngine || audioSession || document.hidden) return;
+        const context = new AudioEngine();
+        const master = context.createGain();
+        master.gain.value = 0.49;
+        master.connect(context.destination);
+        const now = performance.now();
+        const session = {
+          context,
+          master,
+          noise: createNoise(context),
+          cursor: beats.map((beat) => Math.ceil((now * rate - start - beat.start) / period))
+        };
+        audioSession = session;
+        const run = () => scheduleAudio(session);
+        context.resume().then(run).catch(() => {});
+        audioTimer = setInterval(run, 25);
+        run();
+      };
+
+      const stopAudio = () => {
+        if (audioTimer) clearInterval(audioTimer);
+        audioTimer = 0;
+        if (!audioSession) return;
+        const context = audioSession.context;
+        audioSession = null;
+        if (context.state !== "closed") context.close().catch(() => {});
+      };
+
+      const activateAudio = () => {
+        audioActivated = true;
+        if (!audioSession) startAudio();
+        else if (audioSession.context.state !== "running") audioSession.context.resume().catch(() => {});
+      };
+
+      if (AudioEngine) {
+        window.addEventListener("pointerdown", activateAudio, { capture: true, passive: true });
+        window.addEventListener("keydown", activateAudio, { capture: true });
+        document.addEventListener("visibilitychange", () => {
+          if (document.hidden) stopAudio();
+          else if (audioActivated) startAudio();
+        });
+        //window.addEventListener("pagehide", stopAudio);
+        startAudio();
+      }
 
       const tick = (time) => {
         hero.style.setProperty("--lfo-blur", `${(lfo(time) * amplitude()).toFixed(2)}px`);
