@@ -7,6 +7,69 @@
   <title>Goggs</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000'/%3E%3Cpath d='M43 23a14 14 0 1 0 2 17H32' fill='none' stroke='%23fff' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <style>
+    @font-face {
+      font-family: "Lead Symbols";
+      src: url("fonts/maple-mono-symbols.woff2") format("woff2");
+      font-style: normal;
+      font-weight: 100 900;
+      font-display: swap;
+      unicode-range: U+00A9, U+203B, U+219D, U+21AA, U+21BA, U+21D2, U+2200, U+2206, U+222D, U+25C1, U+25CA, U+25EF, U+2AF7, U+2AF8;
+    }
+
+    @font-face {
+      font-family: "Lead Symbols";
+      src: url("fonts/maple-mono-symbols-italic.woff2") format("woff2");
+      font-style: italic;
+      font-weight: 100 900;
+      font-display: swap;
+      unicode-range: U+00A9, U+203B, U+219D, U+21AA, U+21BA, U+21D2, U+2200, U+2206, U+222D, U+25C1, U+25CA, U+25EF, U+2AF7, U+2AF8;
+    }
+
+    @font-face {
+      font-family: "Lead Symbols";
+      src: url("fonts/murecho-symbols.woff2") format("woff2");
+      font-style: normal;
+      font-weight: 100 900;
+      font-display: swap;
+      unicode-range: U+20B2, U+25AE, U+25AF, U+301A, U+301B, U+FFE0;
+    }
+
+    @font-face {
+      font-family: "Lead Symbols";
+      src: url("fonts/noto-sans-symbols.woff2") format("woff2");
+      font-style: normal;
+      font-weight: 100 900;
+      font-display: swap;
+      unicode-range: U+2300, U+2301;
+    }
+
+    @font-face {
+      font-family: "Lead Symbols";
+      src: url("fonts/noto-sans-symbols.woff2") format("woff2");
+      font-style: italic;
+      font-weight: 100 900;
+      font-display: swap;
+      unicode-range: U+2300, U+2301;
+    }
+
+    @font-face {
+      font-family: "Lead Symbols";
+      src: url("fonts/noto-sans-sc-glyph.woff2") format("woff2");
+      font-style: normal;
+      font-weight: 100 900;
+      font-display: swap;
+      unicode-range: U+2FFA;
+    }
+
+    @font-face {
+      font-family: "Lead Symbols";
+      src: url("fonts/noto-sans-math-brackets.woff2") format("woff2");
+      font-style: normal;
+      font-weight: 100 900;
+      font-display: swap;
+      unicode-range: U+27EC, U+27ED;
+    }
+
     :root {
       color-scheme: dark;
       --black: #ffffff;
@@ -110,7 +173,8 @@
 
     .role {
       margin: 0;
-      font-family: Consolas, "SFMono-Regular", Menlo, monospace;
+      font-family: "Lead Symbols", Consolas, "SFMono-Regular", Menlo, monospace;
+      font-variation-settings: "wght" 600;
       font-size: clamp(0.58rem, 0.66vw, 0.7rem);
       letter-spacing: 0.19em;
       line-height: 1;
@@ -125,9 +189,10 @@
       padding: 0.62em 0.82em 0.62em 0.96em;
       border: 1px solid var(--white);
       border-radius: 999px;
-      font-family: Consolas, "SFMono-Regular", Menlo, monospace;
+      font-family: "Lead Symbols", Consolas, "SFMono-Regular", Menlo, monospace;
       font-size: clamp(0.58rem, 0.66vw, 0.7rem);
       font-weight: 700;
+      font-variation-settings: "wght" 700;
       letter-spacing: 0.12em;
       line-height: 1;
       transition: background-color 160ms ease, color 160ms ease;
@@ -155,6 +220,7 @@
     }
 
     .hero {
+      --lens-size: min(86vw, 60vh, 100%);
       position: relative;
       display: flex;
       flex: 1;
@@ -168,7 +234,7 @@
       top: 50%;
       left: 50%;
       z-index: 2;
-      width: min(86vw, 60vh, 100%);
+      width: var(--lens-size);
       aspect-ratio: 1;
       border: 1px solid var(--white);
       border-radius: 50%;
@@ -180,6 +246,20 @@
       will-change: backdrop-filter;
     }
 
+    .curve-field {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      z-index: 0;
+      display: block;
+      width: var(--lens-size);
+      aspect-ratio: 1;
+      overflow: hidden;
+      border-radius: 50%;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+    }
+
     .headline {
       position: relative;
       z-index: 1;
@@ -188,7 +268,7 @@
       flex-direction: column;
       align-items: flex-start;
       margin: 0;
-      font-family: "Arial Black", "Arial Bold", Arial, sans-serif;
+      font-family: "Lead Symbols", "Arial Black", "Arial Bold", Arial, sans-serif;
       font-size: 10vw;
       font-weight: 900;
       letter-spacing: -0.07em;
@@ -208,6 +288,7 @@
       justify-content: space-between;
       gap: clamp(10px, 3vw, 48px);
       font-size: clamp(3.2rem, 16.7vw, 15.4rem);
+      font-variation-settings: "wght" 800;
     }
 
     .disc {
@@ -237,14 +318,16 @@
       color: var(--black);
       font-size: clamp(2.85rem, 14.4vw, 13.35rem);
       -webkit-text-stroke: clamp(1px, 0.13vw, 2.1px) var(--white);
+      font-variation-settings: "wght" 800;
     }
 
     .line-3 {
       align-self: center;
-      font-family: Georgia, "Times New Roman", serif;
+      font-family: "Lead Symbols", Georgia, "Times New Roman", serif;
       font-size: clamp(3rem, 15.1vw, 14rem);
       font-style: italic;
       font-weight: 700;
+      font-variation-settings: "wght" 700;
       letter-spacing: -0.075em;
     }
 
@@ -275,9 +358,10 @@
       gap: 18px;
       margin: 0 -10px;
       padding: 0 10px;
-      font-family: "Arial Black", "Arial Bold", Arial, sans-serif;
+      font-family: "Lead Symbols", "Arial Black", "Arial Bold", Arial, sans-serif;
       font-size: clamp(0.82rem, 1.52vw, 1.36rem);
       font-weight: 900;
+      font-variation-settings: "wght" 800;
       letter-spacing: -0.035em;
       line-height: 1.1;
       transition: background-color 150ms ease, color 150ms ease;
@@ -316,7 +400,8 @@
       display: flex;
       justify-content: flex-end;
       padding-top: clamp(14px, 1.8vw, 24px);
-      font-family: Consolas, "SFMono-Regular", Menlo, monospace;
+      font-family: "Lead Symbols", Consolas, "SFMono-Regular", Menlo, monospace;
+      font-variation-settings: "wght" 500;
       font-size: clamp(0.56rem, 0.62vw, 0.66rem);
       letter-spacing: 0.12em;
       line-height: 1;
@@ -394,6 +479,7 @@
 
     <main class="main" id="top">
       <section class="hero">
+        <canvas class="curve-field" id="curve-field" aria-hidden="true"></canvas>
         <h1 class="headline">
           <span class="line line-1">⟬⌁⌁⌁⌁⌁⟭ ⇒<span></span></span>
           <span class="line line-2"><span> </span> ⫷ ∆￠⫸</span>
@@ -469,6 +555,19 @@
 
     <footer class="site-footer">© 2026</footer>
   </div>
+  <script src="parametric-curves.js"></script>
+  <script>
+    (() => {
+      const { field, boilerplates } = window.ParametricCurves;
+      const render2 = () => field.draw({
+        curve: (boilerplates.rose),
+        samples: 9001,
+        lineWidth: 0.5
+      });
+      render2();
+      window.addEventListener("resize", render);
+    })();
+  </script>
   <script>
     (() => {
       const hero = document.querySelector(".hero");
@@ -478,7 +577,7 @@
       const period = 880;
       const beats = [
         { start: 42, gain: 1, rise: 34, decay: 125 },
-        { start: 264, gain: 0.58, rise: 40, decay: 96 }
+        { start: 264, gain: 0.58, rise: 40, decay: 14 }
       ];
       const start = performance.now();
       let frame = 0;
