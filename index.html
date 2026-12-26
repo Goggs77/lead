@@ -155,13 +155,34 @@
     }
 
     .hero {
+      position: relative;
       display: flex;
       flex: 1;
       align-items: center;
+      isolation: isolate;
       padding: clamp(34px, 5.4vh, 72px) 0 clamp(32px, 5vh, 62px);
     }
 
+    .hero::after {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      z-index: 2;
+      width: min(86vw, 60vh, 100%);
+      aspect-ratio: 1;
+      border: 1px solid var(--white);
+      border-radius: 50%;
+      -webkit-backdrop-filter: blur(var(--lfo-blur, 0px));
+      backdrop-filter: blur(var(--lfo-blur, 0px));
+      content: "";
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      will-change: backdrop-filter;
+    }
+
     .headline {
+      position: relative;
+      z-index: 1;
       display: flex;
       width: 100%;
       flex-direction: column;
@@ -448,5 +469,64 @@
 
     <footer class="site-footer">© 2026</footer>
   </div>
+  <script>
+    (() => {
+      const hero = document.querySelector(".hero");
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+      if (!hero) return;
+
+      const period = 880;
+      const beats = [
+        { start: 42, gain: 1, rise: 34, decay: 125 },
+        { start: 264, gain: 0.58, rise: 40, decay: 96 }
+      ];
+      const start = performance.now();
+      let frame = 0;
+
+      const pulseShape = (age, rise, decay) => {
+        if (age <= 0) return 0;
+        if (age < rise) {
+          const x = age / rise;
+          return x * x * (3 - 2 * x);
+        }
+        return Math.exp(-(age - rise) / decay);
+      };
+
+      const lfo = (time) => {
+        const phase = (time * 0.74863 - start) % period;
+        let level = 0;
+        for (const beat of beats) {
+          let age = phase - beat.start;
+          if (age < 0) age += period;
+          level += beat.gain * pulseShape(age, beat.rise, beat.decay);
+        }
+        return level < 0.005 ? 0 : Math.min(1, level);
+      };
+
+      const amplitude = () => Math.min(18, Math.max(10, window.innerWidth * 0.013));
+
+      const tick = (time) => {
+        hero.style.setProperty("--lfo-blur", `${(lfo(time) * amplitude()).toFixed(2)}px`);
+        frame = requestAnimationFrame(tick);
+      };
+
+      const stop = () => {
+        cancelAnimationFrame(frame);
+        frame = 0;
+        hero.style.removeProperty("--lfo-blur");
+      };
+
+      const startLoop = () => {
+        if (!frame) frame = requestAnimationFrame(tick);
+      };
+
+      reducedMotion.addEventListener("change", () => {
+        if (reducedMotion.matches) stop();
+        else startLoop();
+      });
+
+      if (!reducedMotion.matches) startLoop();
+    })();
+  </script>
 </body>
 </html>
