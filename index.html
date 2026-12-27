@@ -239,12 +239,16 @@
       aspect-ratio: 1;
       border: 1px solid var(--white);
       border-radius: 50%;
-      -webkit-backdrop-filter: blur(var(--lfo-blur, 0px));
-      backdrop-filter: blur(var(--lfo-blur, 0px));
+      -webkit-backdrop-filter: blur(calc(var(--lfo-blur, 0px) * (1 - var(--fx-flip, 0))));
+      backdrop-filter: blur(calc(var(--lfo-blur, 0px) * (1 - var(--fx-flip, 0))));
       content: "";
       pointer-events: none;
       transform: translate(-50%, -50%);
       will-change: backdrop-filter;
+    }
+
+    .hero.is-inside-out .curve-field {
+      opacity: 0;
     }
 
     .curve-field {
@@ -283,6 +287,34 @@
       height: var(--lens-size);
       pointer-events: none;
       transform: translate(-50%, -50%) rotate(5deg);
+    }
+
+    .inversion-field {
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 15;
+      display: block;
+      opacity: 0;
+      pointer-events: none;
+      filter: blur(calc(var(--lfo-blur, 0px) * (1 - var(--fx-flip, 0))));
+      will-change: filter;
+    }
+
+    .outside-fx {
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 16;
+      display: none;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      -webkit-backdrop-filter: blur(calc(var(--lfo-blur, 0px) * var(--fx-flip, 0))) invert(var(--fx-flip, 0));
+      backdrop-filter: blur(calc(var(--lfo-blur, 0px) * var(--fx-flip, 0))) invert(var(--fx-flip, 0));
+      -webkit-mask-image: radial-gradient(circle at var(--fx-x, 50vw) var(--fx-y, 50vh), transparent calc(var(--fx-r, 0px) - 0.5px), #000 calc(var(--fx-r, 0px) + 0.5px));
+      mask-image: radial-gradient(circle at var(--fx-x, 50vw) var(--fx-y, 50vh), transparent calc(var(--fx-r, 0px) - 0.5px), #000 calc(var(--fx-r, 0px) + 0.5px));
+      will-change: backdrop-filter;
     }
 
     .headline {
@@ -582,6 +614,8 @@
 
     <footer class="site-footer">© 2026</footer>
   </div>
+  <canvas class="inversion-field" aria-hidden="true"></canvas>
+  <div class="outside-fx" aria-hidden="true"></div>
   <script src="parametric-curves.js"></script>
   <script>
     (() => {
@@ -625,6 +659,7 @@
       window.addEventListener("resize", render2);
     })();
   </script>
+  <script src="lens-inversion.js"></script>
   <script>
     (() => {
       const hero = document.querySelector(".hero");
@@ -787,14 +822,14 @@
       }
 
       const tick = (time) => {
-        hero.style.setProperty("--lfo-blur", `${(lfo(time) * amplitude()).toFixed(2)}px`);
+        document.documentElement.style.setProperty("--lfo-blur", `${(lfo(time) * amplitude()).toFixed(2)}px`);
         frame = requestAnimationFrame(tick);
       };
 
       const stop = () => {
         cancelAnimationFrame(frame);
         frame = 0;
-        hero.style.removeProperty("--lfo-blur");
+        document.documentElement.style.removeProperty("--lfo-blur");
       };
 
       const startLoop = () => {
@@ -807,6 +842,71 @@
       });
 
       if (!reducedMotion.matches) startLoop();
+    })();
+  </script>
+  <script>
+    (() => {
+      const hero = document.querySelector(".hero");
+      const lens = document.querySelector(".curve-field");
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+      if (!hero || !lens) return;
+
+      const duration = 9000;
+      let inverted = false;
+      let current = 0;
+      let target = 0;
+      let from = 0;
+      let started = 0;
+      let animation = 0;
+
+      const paint = (value) => {
+        document.documentElement.style.setProperty("--fx-flip", value.toFixed(4));
+        document.querySelector(".outside-fx").style.display = value > 0.00005 ? "block" : "none";
+        hero.classList.toggle("is-inside-out", value > 0.00005);
+        window.LensInversion.render(value);
+      };
+
+      const ease = (value) => value < 0.5
+        ? 4 * value * value * value
+        : 1 - Math.pow(-2 * value + 2, 3) / 2;
+
+      const frame = (now) => {
+        const progress = Math.min(1, (now - started) / duration);
+        current = from + (target - from) * ease(progress);
+        paint(current);
+        if (progress < 1) animation = requestAnimationFrame(frame);
+        else animation = 0;
+      };
+
+      const animate = () => {
+        cancelAnimationFrame(animation);
+        animation = 0;
+        if (reducedMotion.matches) {
+          current = target;
+          paint(current);
+          return;
+        }
+        from = current;
+        started = performance.now();
+        animation = requestAnimationFrame(frame);
+      };
+
+      const insideLens = (x, y) => {
+        const box = lens.getBoundingClientRect();
+        const radius = box.width / 2;
+        const dx = x - (box.left + radius);
+        const dy = y - (box.top + box.height / 2);
+        return dx * dx + dy * dy <= radius * radius;
+      };
+
+      hero.addEventListener("click", (event) => {
+        if (!insideLens(event.clientX, event.clientY)) return;
+        inverted = !inverted;
+        target = inverted ? 1 : 0;
+        animate();
+      });
+
+      paint(0);
     })();
   </script>
 </body>

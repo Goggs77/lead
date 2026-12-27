@@ -228,7 +228,7 @@
 
     rose(t, { k = 77 } = {}) {
       const r = Math.cos(k * t);
-      return [r * (Math.cos(t) + 0.07 * Math.sin(Math.E * t)), r * (Math.sin(t) - 0.07 * Math.cos(Math.E * t))];
+      return [r * 0.93576 * (Math.cos(t) + 0.07 * Math.sin(Math.E * t)), r * 0.93576 * (Math.sin(t) - 0.07 * Math.cos(Math.E * t))];
     },
 
     lissajous(t, { a = 3, b = 2, phase = Math.PI / 2 } = {}) {
